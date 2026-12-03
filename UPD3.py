@@ -1,4 +1,5 @@
 import os
+import re
 import struct
 import sys
 import time
@@ -13,7 +14,7 @@ TOMBSTONE_SIZE = -1
 
 class BitCask:
 
-    def __init__(self, data_dir="cask_data", max_file_size=1024):
+    def __init__(self, data_dir="my_cask_db", max_file_size=512):
         self.data_dir = data_dir
         self.max_file_size = max_file_size
         self.keydir = (
@@ -200,6 +201,21 @@ class BitCask:
         print(f"[BitCask] Все актуальные данные объединены в {final_single_file}")
 
 
+def parse_command(line: str):
+    """
+    Разбирает строку и правильно выделяет параметры:
+    - в треугольных скобках: <jr 1 t>
+    - в кавычках: "jr 1 t"
+    - или обычные слова
+    """
+    pattern = r"<([^>]+)>|\"([^\"]+)\"|'([^']+)'|(\S+)"
+    matches = re.findall(pattern, line)
+    tokens = []
+    for m in matches:
+        tokens.append(m[0] or m[1] or m[2] or m[3])
+    return tokens
+
+
 def interactive_cli():
     cask = BitCask(data_dir="my_cask_db", max_file_size=512)
     print("=" * 55)
@@ -217,22 +233,30 @@ def interactive_cli():
             line = input("bitcask> ").strip()
             if not line:
                 continue
-            parts = line.split(maxsplit=2)
+
+            parts = parse_command(line)
+            if not parts:
+                continue
+
             cmd = parts[0].lower()
 
             if cmd == "exit":
                 cask.close()
                 print("Работа завершена.")
                 break
-            elif cmd == "put" and len(parts) == 3:
-                cask.put(parts[1], parts[2])
-                print(f"OK")
+            elif cmd == "put" and len(parts) >= 3:
+                key = parts[1]
+                val = (
+                    parts[2] if len(parts) == 3 else " ".join(parts[2:])
+                )
+                cask.put(key, val)
+                print("OK")
             elif cmd == "get" and len(parts) == 2:
                 val = cask.get(parts[1])
-                print(val if val is not None else "(ключ не найден)")
+                print(val if val is not None else "(nil - ключ не найден)")
             elif cmd == "del" and len(parts) == 2:
                 success = cask.delete(parts[1])
-                print("OK (удален)" if success else "(ключ не найден)")
+                print("OK (удален)" if success else "(nil - ключ не найден)")
             elif cmd == "keys":
                 print(list(cask.keydir.keys()))
             else:
