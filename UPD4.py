@@ -89,7 +89,7 @@ class ColorConverterApp:
         )
         rgb_frame.pack(fill="x", padx=15, pady=5)
 
-        # Слайдеры для каждого канала
+        # Слайдеры для каналов
         self._create_slider(
             rgb_frame, "Красный (R):", self.r_var, "#e74c3c"
         )
