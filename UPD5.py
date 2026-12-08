@@ -41,7 +41,7 @@ class SystemMonitorApp:
         # Первый вызов cpu_percent инициализирует замер (не блокируя GUI)
         psutil.cpu_percent(interval=None)
 
-        # Запуск цикла обновления каждую 1 секунду (1000 мс)
+        # Запуск цикла обновления каждую 1 секунду
         self.update_metrics()
 
     def _create_widgets(self):
